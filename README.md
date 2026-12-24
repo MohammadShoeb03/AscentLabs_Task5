@@ -63,8 +63,7 @@ The program creates `report.txt` with:
 
 ## How to Run
 
-Keep `marks.txt` in the same folder as the Java files, open CMD or a terminal in that folder, and run:
-
+Make sure Java (JDK) is installed and keep `marks.txt` in the same folder as the Java files. Open CMD or a terminal in that folder and run:
 ```bash
 javac *.java
 java ReportCardGenerator
