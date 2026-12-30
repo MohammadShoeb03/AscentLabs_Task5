@@ -1,8 +1,4 @@
-import java.io.BufferedReader;
-import java.io.BufferedWriter;
-import java.io.FileReader;
-import java.io.FileWriter;
-import java.io.IOException;
+import java.io.*;
 import java.util.ArrayList;
 
 public class ReportCardGenerator {
@@ -10,105 +6,96 @@ public class ReportCardGenerator {
     public static void main(String[] args) {
 
         ArrayList<Student> students = new ArrayList<>();
-        int lineNo = 0;
         int skipped = 0;
 
-        try (BufferedReader br = new BufferedReader(new FileReader("marks.txt"))) {
+        try {
+            BufferedReader br = new BufferedReader(new FileReader("marks.txt"));
+
             String line;
 
             while ((line = br.readLine()) != null) {
-                lineNo++;
+
                 if (line.trim().isEmpty()) {
                     continue;
                 }
 
-                String[] parts = line.split(",", -1);
-                if (parts.length != 4) {
-                    System.out.println("Skipped line " + lineNo + ": wrong format.");
-                    skipped++;
-                    continue;
-                }
-
                 try {
-                    String name = parts[0].trim();
-                    double maths = Double.parseDouble(parts[1].trim());
-                    double science = Double.parseDouble(parts[2].trim());
-                    double english = Double.parseDouble(parts[3].trim());
+                    String[] data = line.split(",", -1);
 
-                    students.add(new Student(name, maths, science, english));
-                } catch (NumberFormatException e) {
-                    System.out.println("Skipped line " + lineNo + ": marks must be numbers.");
-                    skipped++;
-                } catch (IllegalArgumentException e) {
-                    System.out.println("Skipped line " + lineNo + ": " + e.getMessage());
+                    if (data.length != 4) {
+                        skipped++;
+                        continue;
+                    }
+
+                    String name = data[0].trim();
+                    double maths = Double.parseDouble(data[1].trim());
+                    double science = Double.parseDouble(data[2].trim());
+                    double english = Double.parseDouble(data[3].trim());
+
+                    Student student = new Student(name, maths, science, english);
+                    students.add(student);
+
+                } catch (RuntimeException e) {
                     skipped++;
                 }
             }
-        } catch (IOException e) {
-            System.out.println("Could not read marks.txt (" + e.getMessage() + ").");
-            return;
-        }
 
-        try (BufferedWriter bw = new BufferedWriter(new FileWriter("report.txt"))) {
-            bw.write("STUDENT REPORT CARD");
-            bw.newLine();
-            bw.write("-------------------");
-            bw.newLine();
+            br.close();
 
-            if (students.isEmpty()) {
-                bw.write("No valid student records found.");
-                bw.newLine();
-            } else {
-                int passed = 0;
-                int failed = 0;
-                double totalPercent = 0;
-                Student topper = students.get(0);
+            BufferedWriter bw = new BufferedWriter(new FileWriter("report.txt"));
 
-                for (Student s : students) {
-                    bw.write(s.getReport());
-                    bw.newLine();
+            bw.write("             STUDENT REPORT CARD\n");
+            bw.write("============================================================\n");
 
-                    double p = s.getPercentage();
-                    totalPercent += p;
+            bw.write("Name       Maths  Science  English  Total  Percentage  Grade\n");
+            bw.write("------------------------------------------------------------\n");
 
-                    if (p >= 50) {
-                        passed++;
-                    } else {
-                        failed++;
-                    }
+            double totalPercentage = 0;
+            int passed = 0;
+            int failed = 0;
+            Student topper = null;
 
-                    if (p > topper.getPercentage()) {
-                        topper = s;
-                    }
+            for (Student s : students) {
+
+                bw.write(String.format("%-10s %5.0f %8.0f %8.0f %6.0f %10.2f%% %6s%n",
+                        s.name, s.maths, s.science, s.english,
+                        s.getTotal(), s.getPercentage(), s.getGrade()));
+
+                totalPercentage += s.getPercentage();
+
+                if (s.getPercentage() >= 35) {
+                    passed++;
+                } else {
+                    failed++;
                 }
 
-                bw.newLine();
-                bw.write("SUMMARY");
-                bw.newLine();
-                bw.write("-------");
-                bw.newLine();
-                bw.write("Total students : " + students.size());
-                bw.newLine();
-                bw.write("Class average  : " + String.format("%.2f", totalPercent / students.size()) + "%");
-                bw.newLine();
-                bw.write("Passed         : " + passed);
-                bw.newLine();
-                bw.write("Failed         : " + failed);
-                bw.newLine();
-                bw.write("Topper         : " + topper.getName() + " (" + String.format("%.2f", topper.getPercentage()) + "%)");
-                bw.newLine();
+                if (topper == null || s.getPercentage() > topper.getPercentage()) {
+                    topper = s;
+                }
             }
 
-            if (skipped > 0) {
-                bw.newLine();
-                bw.write("Skipped lines  : " + skipped);
-                bw.newLine();
+            bw.write("\n------------------------------------------------------------\n");
+
+            bw.write("Total Students : " + students.size() + "\n");
+
+            if (students.size() > 0) {
+                bw.write(String.format("Class Average  : %.2f%%%n",
+                        totalPercentage / students.size()));
+                bw.write("Passed         : " + passed + "\n");
+                bw.write("Failed         : " + failed + "\n");
+                bw.write(String.format("Topper         : %s (%.2f%%)%n",
+                        topper.name, topper.getPercentage()));
             }
 
-            System.out.println("Done! report.txt created.");
-            System.out.println("Valid: " + students.size() + ", Skipped: " + skipped);
+            bw.write("Invalid Records: " + skipped + "\n");
+            bw.write("------------------------------------------------------------\n");
+
+            bw.close();
+
+            System.out.println("Report generated successfully!");
+
         } catch (IOException e) {
-            System.out.println("Could not write report.txt: " + e.getMessage());
+            System.out.println("File error: " + e.getMessage());
         }
     }
 }
